@@ -42,8 +42,12 @@ def normalize_ask_user_request(arguments: dict) -> dict:
         seen_ids.add(question_id)
 
         options = question.get('options')
-        if not isinstance(options, list) or not 2 <= len(options) <= 3:
+        if not isinstance(options, list) or len(options) < 2:
             raise ValueError('Each question requires 2-3 options.')
+        # Models often list every match (e.g. five people named Sagar). Show the
+        # first three instead of failing the turn; the user can still type another.
+        options_truncated = len(options) > 3
+        options = options[:3]
 
         normalized_options = []
         for option in options:
@@ -65,7 +69,7 @@ def normalize_ask_user_request(arguments: dict) -> dict:
                 'header': str(question.get('header') or '').strip()[:48] or f'Question {index + 1}',
                 'question': question_text,
                 'options': normalized_options,
-                'allow_other': bool(question.get('allow_other', allow_other)),
+                'allow_other': options_truncated or bool(question.get('allow_other', allow_other)),
             }
         )
 
