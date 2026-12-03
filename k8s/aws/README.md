@@ -71,13 +71,13 @@ repository; copy them over unchanged (ruff skips this folder).
 
 Valves left at Default read these from the deployment:
 
-| Env var | Value |
-|---|---|
-| `CHEWIE_ROUTER_URL`, `CHEWIE_TASK_URL` | `https://${CHEWIE_GPU_HOST}:8443/qwen/v1` |
-| `CHEWIE_GEMMA_URL` | `https://${CHEWIE_GPU_HOST}:8443/gemma/v1` |
-| `CHEWIE_EMBEDDING_URL` | `https://${CHEWIE_GPU_HOST}:8443/embed/v1` |
-| `VLLM_API_KEY` | GitHub secret `CHEWIE_VLLM_API_KEY` |
-| `CHEWIE_CA_CERT` | GitHub secret `CHEWIE_CA_CERT`: PEM text of the instance's Caddy root certificate |
+| Env var                                | Value                                                                             |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `CHEWIE_ROUTER_URL`, `CHEWIE_TASK_URL` | `https://${CHEWIE_GPU_HOST}:8443/qwen/v1`                                         |
+| `CHEWIE_GEMMA_URL`                     | `https://${CHEWIE_GPU_HOST}:8443/gemma/v1`                                        |
+| `CHEWIE_EMBEDDING_URL`                 | `https://${CHEWIE_GPU_HOST}:8443/embed/v1`                                        |
+| `VLLM_API_KEY`                         | GitHub secret `CHEWIE_VLLM_API_KEY`                                               |
+| `CHEWIE_CA_CERT`                       | GitHub secret `CHEWIE_CA_CERT`: PEM text of the instance's Caddy root certificate |
 
 `CHEWIE_GPU_HOST` is `chewie-gpu.artha.internal`, in the VPC's private hosted zone. Because this name never
 changes, Chewie needs no daily edits. The GPU instance has to keep three things in place:
@@ -90,7 +90,7 @@ changes, Chewie needs no daily edits. The GPU instance has to keep three things 
 
 Users only see the model once an admin shares it: Workspace → Models → **Artha Router + Gemma** → access.
 Turn on its tools (for example Tavily) on the same page.
-If the model replies *"the answer could not be written (APIConnectionError)"*, check these on the GPU instance,
+If the model replies _"the answer could not be written (APIConnectionError)"_, check these on the GPU instance,
 in order: the DNS record, the security group, the models.
 
 ## Rollback
