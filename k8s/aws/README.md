@@ -36,8 +36,19 @@ Create `open-webui-secrets` from `secret.example.yaml` with:
 - `DATABASE_SCHEMA`
 - `LITELLM_MASTER_KEY`
 
+- `ANTHROPIC_API_KEY`
+
 The deployment workflow populates `LITELLM_MASTER_KEY` from the GitHub environment
-secret `OPEN_WEBUI_LITELLM_MASTER_KEY`.
+secret `OPEN_WEBUI_LITELLM_MASTER_KEY`, and `ANTHROPIC_API_KEY` from the secret of the same name.
+
+## Model connections
+
+OpenWebUI has one OpenAI-compatible connection: the LiteLLM `model-gateway`. Its URL, key and
+config are set from the deployment on every start (`OPEN_WEBUI_CONFIG_OVERRIDE_KEYS`), so a
+connection or key added under Admin → Settings → Connections is wiped at the next restart.
+To add a model or provider, add it to the `model-gateway-config` ConfigMap in `deployment.yaml`
+and put its key in `open-webui-secrets`; the deploy restarts the gateway to load it.
+Anthropic models (`anthropic-claude-*`) use `ANTHROPIC_API_KEY` this way.
 
 The `model-gateway` ServiceAccount is annotated with the Terraform-managed
 Bedrock IRSA role from the `model_gateway_ai_irsa_role_arn` output in
@@ -48,6 +59,39 @@ The Keycloak redirect URI must be:
 ```text
 https://chewie.artha.vc/oauth/oidc/callback
 ```
+
+## Artha Router + Gemma (GPU EC2 models)
+
+The model **Artha Router + Gemma** is the pipe Function in
+`backend/open_webui/bundled_functions/artha_router_gemma.py`. It loads the Function
+`chewie_tool_retrieval` from the same folder by its ID. With `ENABLE_BUNDLED_FUNCTIONS=true`, OpenWebUI
+installs both Functions at startup and activates the pipe. When either shipped file changes, startup replaces
+the stored code, and the valves an admin saved are kept. Both files come from the `artha-router-gemma`
+repository; copy them over unchanged (ruff skips this folder).
+
+Valves left at Default read these from the deployment:
+
+| Env var | Value |
+|---|---|
+| `CHEWIE_ROUTER_URL`, `CHEWIE_TASK_URL` | `https://${CHEWIE_GPU_HOST}:8443/qwen/v1` |
+| `CHEWIE_GEMMA_URL` | `https://${CHEWIE_GPU_HOST}:8443/gemma/v1` |
+| `CHEWIE_EMBEDDING_URL` | `https://${CHEWIE_GPU_HOST}:8443/embed/v1` |
+| `VLLM_API_KEY` | GitHub secret `CHEWIE_VLLM_API_KEY` |
+| `CHEWIE_CA_CERT` | GitHub secret `CHEWIE_CA_CERT`: PEM text of the instance's Caddy root certificate |
+
+`CHEWIE_GPU_HOST` is `chewie-gpu.artha.internal`, in the VPC's private hosted zone. Because this name never
+changes, Chewie needs no daily edits. The GPU instance has to keep three things in place:
+
+1. **DNS:** at boot, UPSERT the A record `chewie-gpu.artha.internal` to its private IP, with a TTL of 60. Its
+   instance role needs `route53:ChangeResourceRecordSets` on the `artha.internal` zone, limited to that name.
+2. **TLS:** Caddy serves `chewie-gpu.artha.internal:8443` with `tls internal`. Its local CA (root certificate and
+   key) is restored from Secrets Manager before Caddy starts, so `CHEWIE_CA_CERT` stays valid across instances.
+3. **Network:** the instance's security group allows TCP 8443 from the EKS nodes/pods.
+
+Users only see the model once an admin shares it: Workspace → Models → **Artha Router + Gemma** → access.
+Turn on its tools (for example Tavily) on the same page.
+If the model replies *"the answer could not be written (APIConnectionError)"*, check these on the GPU instance,
+in order: the DNS record, the security group, the models.
 
 ## Rollback
 

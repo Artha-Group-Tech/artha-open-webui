@@ -29,6 +29,8 @@ env:
   APP_HOST: chewie.artha.vc
   WEBUI_URL: https://chewie.artha.vc
   ARTHA_CONNECTOR_MCP_URL: https://pitch.artha.vc/mcp
+  # Stable private name of the GPU EC2 instance (vLLM behind Caddy on :8443); the instance updates it at boot.
+  CHEWIE_GPU_HOST: chewie-gpu.artha.internal
   ACM_CERT_ARN: arn:aws:acm:ap-south-1:762233754445:certificate/a191d801-908d-495c-bbb9-fadce239d6ab
   MODEL_GATEWAY_IRSA_ROLE_ARN: arn:aws:iam::762233754445:role/artha-prod-aps1-model-gateway-ai-irsa-role
   OPENID_PROVIDER_URL: https://auth.artha.vc/auth/realms/artha/.well-known/openid-configuration
@@ -141,11 +143,14 @@ jobs:
           DATABASE_URL: ${{ secrets.OPEN_WEBUI_DATABASE_URL }}
           LITELLM_MASTER_KEY: ${{ secrets.OPEN_WEBUI_LITELLM_MASTER_KEY }}
           PERSONAL_MCP_CHEWIE_CONTEXT_KEY: ${{ secrets.PERSONAL_MCP_CHEWIE_CONTEXT_KEY }}
+          CHEWIE_VLLM_API_KEY: ${{ secrets.CHEWIE_VLLM_API_KEY }}
+          CHEWIE_CA_CERT: ${{ secrets.CHEWIE_CA_CERT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DATABASE_SCHEMA: open_webui
         run: |
           set -euo pipefail
           missing=()
-          for name in WEBUI_SECRET_KEY OAUTH_CLIENT_SECRET DATABASE_URL LITELLM_MASTER_KEY PERSONAL_MCP_CHEWIE_CONTEXT_KEY; do
+          for name in WEBUI_SECRET_KEY OAUTH_CLIENT_SECRET DATABASE_URL LITELLM_MASTER_KEY PERSONAL_MCP_CHEWIE_CONTEXT_KEY CHEWIE_VLLM_API_KEY CHEWIE_CA_CERT ANTHROPIC_API_KEY; do
             if [ -z "${!name:-}" ]; then
               missing+=("$name")
             fi
@@ -160,6 +165,8 @@ jobs:
 
           if len(os.environ["PERSONAL_MCP_CHEWIE_CONTEXT_KEY"].encode("utf-8")) < 32:
               raise SystemExit("PERSONAL_MCP_CHEWIE_CONTEXT_KEY must be at least 32 bytes")
+          if "-----BEGIN CERTIFICATE-----" not in os.environ["CHEWIE_CA_CERT"]:
+              raise SystemExit("CHEWIE_CA_CERT must be the PEM text of the GPU instance's Caddy root certificate")
           PY
 
           kubectl create secret generic open-webui-secrets \
@@ -170,6 +177,9 @@ jobs:
             --from-literal=DATABASE_SCHEMA="$DATABASE_SCHEMA" \
             --from-literal=LITELLM_MASTER_KEY="$LITELLM_MASTER_KEY" \
             --from-literal=PERSONAL_MCP_CHEWIE_CONTEXT_KEY="$PERSONAL_MCP_CHEWIE_CONTEXT_KEY" \
+            --from-literal=CHEWIE_VLLM_API_KEY="$CHEWIE_VLLM_API_KEY" \
+            --from-literal=CHEWIE_CA_CERT="$CHEWIE_CA_CERT" \
+            --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Render and apply K8s manifests
@@ -179,6 +189,8 @@ jobs:
           set -euo pipefail
           envsubst < k8s/aws/deployment.yaml | kubectl apply -f -
           envsubst < k8s/aws/ingress.yaml | kubectl apply -f -
+          # The gateway reads its ConfigMap (subPath mount) and secrets only at start, so restart it to pick up changes.
+          kubectl rollout restart deployment/model-gateway -n "$K8S_NAMESPACE"
           kubectl rollout status deployment/model-gateway -n "$K8S_NAMESPACE" --timeout=300s
           kubectl rollout status deployment/open-webui -n "$K8S_NAMESPACE" --timeout=300s
 

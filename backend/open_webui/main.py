@@ -403,6 +403,11 @@ async def lifespan(app: FastAPI):
             # Disable signup since we now have an admin
             await Config.upsert({'ui.enable_signup': False})
 
+    # Before SAFE_MODE, so safe mode still deactivates them.
+    from open_webui.utils.bundled_functions import sync_bundled_functions
+
+    await sync_bundled_functions()
+
     if SAFE_MODE:
         await Functions.deactivate_all_functions()
 

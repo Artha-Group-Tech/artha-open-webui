@@ -71,6 +71,11 @@ psutil==7.2.2
 
 pillow==12.3.0
 rank-bm25==0.2.2
+# Artha Router + Gemma bundled function (backend/open_webui/bundled_functions)
+langgraph==1.2.15
+langgraph-prebuilt==1.1.1
+langgraph-checkpoint==4.3.0
+langgraph-sdk==0.4.7
 
 black==26.5.1
 youtube-transcript-api==1.2.4

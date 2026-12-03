@@ -91,6 +91,11 @@ pillow==12.3.0
 opencv-python-headless==4.13.0.92
 rapidocr==3.10.0
 rank-bm25==0.2.2
+# Artha Router + Gemma bundled function (backend/open_webui/bundled_functions)
+langgraph==1.2.15
+langgraph-prebuilt==1.1.1
+langgraph-checkpoint==4.3.0
+langgraph-sdk==0.4.7
 
 onnxruntime==1.26.0
 faster-whisper==1.2.1
