@@ -187,12 +187,14 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # The gateway reads its ConfigMap (subPath mount) only at start. Hashing the ConfigMap into a pod annotation
+          # rolls the gateway once when the config changes, and not at all when it doesn't.
+          export MODEL_GATEWAY_CONFIG_HASH="$(envsubst < k8s/aws/deployment.yaml | awk '/^kind: ConfigMap/,/^---/' | sha256sum | cut -c1-16)"
           envsubst < k8s/aws/deployment.yaml | kubectl apply -f -
           envsubst < k8s/aws/ingress.yaml | kubectl apply -f -
-          # The gateway reads its ConfigMap (subPath mount) and secrets only at start, so restart it to pick up changes.
-          kubectl rollout restart deployment/model-gateway -n "$K8S_NAMESPACE"
-          kubectl rollout status deployment/model-gateway -n "$K8S_NAMESPACE" --timeout=300s
-          kubectl rollout status deployment/open-webui -n "$K8S_NAMESPACE" --timeout=300s
+          # A new pod can wait several minutes for CPU on the shared nodes.
+          kubectl rollout status deployment/model-gateway -n "$K8S_NAMESPACE" --timeout=600s
+          kubectl rollout status deployment/open-webui -n "$K8S_NAMESPACE" --timeout=600s
 
       - name: Deployment summary
         run: |

@@ -89,6 +89,9 @@ spec:
       labels:
         app: model-gateway
         environment: ${APP_ENVIRONMENT}
+      annotations:
+        # Set by the deploy workflow from the ConfigMap above, so the gateway restarts only when its config changes.
+        checksum/config: "${MODEL_GATEWAY_CONFIG_HASH}"
     spec:
       serviceAccountName: model-gateway
       enableServiceLinks: false
