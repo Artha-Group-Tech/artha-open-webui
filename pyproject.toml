@@ -214,6 +214,8 @@ skip-string-normalization = true
 
 [tool.ruff]
 line-length = 120
+# Copied verbatim from artha-router-gemma; keep them byte-identical to that repo.
+extend-exclude = ["backend/open_webui/bundled_functions"]
 
 [tool.ruff.format]
 quote-style = "single"

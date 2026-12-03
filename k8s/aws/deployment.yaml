@@ -53,6 +53,23 @@ data:
         litellm_params:
           model: bedrock/converse/us.amazon.nova-lite-v1:0
           aws_region_name: us-east-1
+      # Anthropic API directly. The key lives only in the gateway (K8s secret ANTHROPIC_API_KEY), never in OpenWebUI.
+      - model_name: anthropic-claude-opus-5-5
+        litellm_params:
+          model: anthropic/claude-opus-5-5
+          api_key: os.environ/ANTHROPIC_API_KEY
+      - model_name: anthropic-claude-sonnet-5-5
+        litellm_params:
+          model: anthropic/claude-sonnet-5-5
+          api_key: os.environ/ANTHROPIC_API_KEY
+      - model_name: anthropic-claude-haiku-5-5
+        litellm_params:
+          model: anthropic/claude-haiku-5-5
+          api_key: os.environ/ANTHROPIC_API_KEY
+      - model_name: anthropic-claude-fable-5-2
+        litellm_params:
+          model: anthropic/claude-fable-5-2
+          api_key: os.environ/ANTHROPIC_API_KEY
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -95,6 +112,11 @@ spec:
                 secretKeyRef:
                   name: open-webui-secrets
                   key: LITELLM_MASTER_KEY
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: open-webui-secrets
+                  key: ANTHROPIC_API_KEY
           volumeMounts:
             - name: model-gateway-config
               mountPath: /app/config.yaml
@@ -187,6 +209,28 @@ spec:
                 secretKeyRef:
                   name: open-webui-secrets
                   key: PERSONAL_MCP_CHEWIE_CONTEXT_KEY
+            # Artha Router + Gemma: the two bundled Functions are installed at startup, and their valves left at
+            # Default read these. The GPU EC2 instance keeps ${CHEWIE_GPU_HOST} pointed at itself (Route53, artha.internal).
+            - name: ENABLE_BUNDLED_FUNCTIONS
+              value: "true"
+            - name: CHEWIE_ROUTER_URL
+              value: "https://${CHEWIE_GPU_HOST}:8443/qwen/v1"
+            - name: CHEWIE_GEMMA_URL
+              value: "https://${CHEWIE_GPU_HOST}:8443/gemma/v1"
+            - name: CHEWIE_TASK_URL
+              value: "https://${CHEWIE_GPU_HOST}:8443/qwen/v1"
+            - name: CHEWIE_EMBEDDING_URL
+              value: "https://${CHEWIE_GPU_HOST}:8443/embed/v1"
+            - name: VLLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: open-webui-secrets
+                  key: CHEWIE_VLLM_API_KEY
+            - name: CHEWIE_CA_CERT
+              valueFrom:
+                secretKeyRef:
+                  name: open-webui-secrets
+                  key: CHEWIE_CA_CERT
             - name: ENABLE_OLLAMA_API
               value: "true"
             - name: ENABLE_OPENAI_API
