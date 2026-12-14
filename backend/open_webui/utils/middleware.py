@@ -456,6 +456,8 @@ def _split_tool_calls(
 
 
 CITATION_TOOL_NAMES = ('fetch_url', 'view_file', 'view_knowledge_file', 'query_knowledge_files', 'query_chat_files')
+# Tools whose results are the user's own files. STRICT_KNOWLEDGE_TOOL_GROUNDING only scopes a reply built from these.
+KNOWLEDGE_GROUNDING_TOOL_NAMES = ('view_file', 'view_knowledge_file', 'query_knowledge_files', 'query_chat_files')
 
 
 def get_citation_source_from_tool_result(
@@ -5588,6 +5590,9 @@ async def streaming_chat_response_handler(response, ctx):
                 )
                 tool_call_sources = []  # Track citation sources from tool results
                 all_tool_call_sources = []  # Accumulated sources across all iterations
+                # Removing the tools mid-research makes the model write its next call out as text, so strict
+                # grounding stops applying once any other tool (web search, fetch_url, MCP) has been called.
+                only_knowledge_tools_called = True
                 user_message = get_last_user_message(form_data['messages'])
                 messages = list(form_data['messages'])
 
@@ -5757,6 +5762,8 @@ async def streaming_chat_response_handler(response, ctx):
                     for tool_call in response_tool_calls:
                         tool_call_id = tool_call.get('id', '')
                         tool_function_name = tool_call.get('function', {}).get('name', '')
+                        if tool_function_name not in KNOWLEDGE_GROUNDING_TOOL_NAMES:
+                            only_knowledge_tools_called = False
                         tool_function_params, tool_result, tool, tool_type, direct_tool = tool_results[id(tool_call)]
                         if tool_result is None:
                             results.append(
@@ -5972,7 +5979,11 @@ async def streaming_chat_response_handler(response, ctx):
                                 *tool_messages,
                             ]
 
-                            if strict_knowledge_grounding_enabled() and all_tool_call_sources:
+                            if (
+                                strict_knowledge_grounding_enabled()
+                                and all_tool_call_sources
+                                and only_knowledge_tools_called
+                            ):
                                 scoped_messages = [
                                     {
                                         'role': 'system',
@@ -5994,8 +6005,18 @@ async def streaming_chat_response_handler(response, ctx):
 
                                 if scoped_messages:
                                     new_form_data['messages'] = scoped_messages
-                                    new_form_data.pop('tools', None)
-                                    new_form_data['tool_choice'] = 'none'
+                                    # Keep the knowledge tools so a missed retrieval can be retried. With no
+                                    # tools at all the model writes its next call out as text.
+                                    knowledge_tools = [
+                                        tool
+                                        for tool in new_form_data.get('tools') or []
+                                        if (tool.get('function') or {}).get('name') in KNOWLEDGE_GROUNDING_TOOL_NAMES
+                                    ]
+                                    if knowledge_tools:
+                                        new_form_data['tools'] = knowledge_tools
+                                    else:
+                                        new_form_data.pop('tools', None)
+                                        new_form_data['tool_choice'] = 'none'
 
                             if image_urls:
                                 messages.append(
