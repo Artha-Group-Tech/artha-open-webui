@@ -1,0 +1,139 @@
+/*
+ * New Artha Group identity. Applies only while html[data-brand="artha-group"] is set: DFS sends
+ * it in the bridge's init message when its "New brand identity" switch is on (bridge.ts).
+ * Colours and typeface follow DFS's brand-theme.css (Landor guidelines): navy #102b74,
+ * blue #3291ff, pale yellow #fcffa5, black, white; Funnel Display.
+ *   light        -> Light       (white surfaces, navy primary)
+ *   light-purple -> Light Blue  (blue-tinted surfaces, navy primary)
+ *   deep-purple  -> Deep Navy   (navy surfaces, blue primary)
+ *   graphite     -> Graphite    (black surfaces, blue primary)
+ * Selectors carry data-brand as well as data-artha-appearance, so they outrank theme.css.
+ */
+@font-face {
+	font-family: 'Funnel Display';
+	src: url('/brand/artha-group/fonts/FunnelDisplay-Variable.ttf') format('truetype');
+	font-weight: 300 800;
+	font-display: swap;
+}
+
+html[data-brand='artha-group'][data-artha-appearance] {
+	--app-font-family: 'Funnel Display';
+	--brand-navy: #102b74;
+	--brand-blue: #3291ff;
+	--brand-yellow: #fcffa5;
+	font-family: 'Funnel Display', Arial, Helvetica, sans-serif;
+}
+
+/* ---------- Light ---------- */
+html[data-brand='artha-group'][data-artha-appearance='light'] {
+	--artha-bg: #f8f9fc;
+	--artha-card: #ffffff;
+	--artha-text: #121621;
+	--artha-muted: #606776;
+	--artha-border: #dde3ee;
+	--artha-primary: #102b74;
+	--artha-soft: #e2eefd;
+	--artha-on-primary: #ffffff;
+	--color-gray-50: #f8f9fc;
+	--color-gray-100: #f2f4f7;
+	--color-gray-200: #dde3ee;
+	--color-gray-300: #c3cbda;
+	--color-gray-400: #8c95a6;
+	--color-gray-500: #606776;
+	--color-gray-600: #4b5262;
+	--color-gray-700: #373d4c;
+	--color-gray-800: #262b38;
+	--color-gray-850: #1d222e;
+	--color-gray-900: #121621;
+	--color-gray-950: #0a0d15;
+}
+
+/* ---------- Light Blue (light-purple) ---------- */
+html[data-brand='artha-group'][data-artha-appearance='light-purple'] {
+	--artha-bg: #f3f7fc;
+	--artha-card: #ffffff;
+	--artha-text: #151d32;
+	--artha-muted: #586074;
+	--artha-border: #cfdced;
+	--artha-primary: #102b74;
+	--artha-soft: #dfebfb;
+	--artha-on-primary: #ffffff;
+	--color-gray-50: #f3f7fc;
+	--color-gray-100: #ecf1f9;
+	--color-gray-200: #cfdced;
+	--color-gray-300: #bbcce2;
+	--color-gray-400: #8596b2;
+	--color-gray-500: #586074;
+	--color-gray-600: #445069;
+	--color-gray-700: #323d55;
+	--color-gray-800: #242e45;
+	--color-gray-850: #1c253b;
+	--color-gray-900: #151d32;
+	--color-gray-950: #0b1222;
+}
+
+/* ---------- Deep Navy (deep-purple) ---------- */
+html[data-brand='artha-group'][data-artha-appearance='deep-purple'] {
+	--artha-bg: #091125;
+	--artha-card: #101932;
+	--artha-text: #f7f7f7;
+	--artha-muted: #aeb9cb;
+	--artha-border: #232e4d;
+	--artha-primary: #3291ff;
+	--artha-soft: #18223f;
+	--artha-on-primary: #06102d;
+	--color-gray-50: #f7f8fb;
+	--color-gray-100: #e7ebf3;
+	--color-gray-200: #ced6e4;
+	--color-gray-300: #aeb9cb;
+	--color-gray-400: #8d9ab2;
+	--color-gray-500: #6b7995;
+	--color-gray-600: #4b5878;
+	--color-gray-700: #324067;
+	--color-gray-800: #1f315c;
+	--color-gray-850: #18223f;
+	--color-gray-900: #101932;
+	--color-gray-950: #091125;
+}
+
+/* ---------- Graphite: black surfaces stay, the accent becomes the brand blue ---------- */
+html[data-brand='artha-group'][data-artha-appearance='graphite'] {
+	--artha-primary: #3291ff;
+	--artha-on-primary: #06102d;
+}
+
+/* Typeface: headings drop Manrope for Funnel Display, as DFS does. */
+html[data-brand='artha-group'][data-artha-appearance] :is(h1, h2, h3),
+html[data-brand='artha-group'][data-artha-appearance] #auth-login-card .text-2xl {
+	font-family: 'Funnel Display', Arial, Helvetica, sans-serif;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+}
+
+/*
+ * Sign-in on its own (not inside the DFS panel) sits on the radial brand gradient,
+ * like the DFS sign-in page, with the Artha Group lockup top left.
+ */
+html[data-brand='artha-group']:not([data-artha-embedded='true']) #auth-page > div:first-child {
+	background: #102b74 url('/brand/artha-group/gradient-radial.jpg') right top / cover no-repeat;
+}
+html[data-brand='artha-group']:not([data-artha-embedded='true'])
+	#auth-page
+	> div:first-child::before {
+	/* Keeps the yellow corner from washing out the card edge on narrow screens. */
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		115deg,
+		rgb(8 22 66 / 0.6) 0%,
+		rgb(16 43 116 / 0.2) 55%,
+		transparent 100%
+	);
+}
+html[data-brand='artha-group']:not([data-artha-embedded='true']) #auth-login-card {
+	box-shadow: 0 12px 40px rgb(4 18 60 / 0.25);
+}
+html[data-brand='artha-group'][data-artha-embedded='true'] .artha-group-lockup {
+	display: none;
+}

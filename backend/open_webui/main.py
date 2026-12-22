@@ -3006,13 +3006,13 @@ async def get_manifest_json():
                 # Do not alter, remove, obscure, or replace it except as LICENSE permits:
                 # https://docs.openwebui.com/license.
                 {
-                    'src': '/static/favicon.png?v=artha',
+                    'src': '/static/favicon.png?v=artha-group',
                     'type': 'image/png',
                     'sizes': '512x512',
                     'purpose': 'any',
                 },
                 {
-                    'src': '/static/favicon.png?v=artha',
+                    'src': '/static/favicon.png?v=artha-group',
                     'type': 'image/png',
                     'sizes': '512x512',
                     'purpose': 'maskable',

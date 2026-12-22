@@ -1,6 +1,7 @@
 <script>
 	import { installArthaBridge } from '$lib/artha/bridge';
 	import '$lib/artha/theme.css';
+	import '$lib/artha/brand.css';
 	import { io } from 'socket.io-client';
 	import { spring } from 'svelte/motion';
 	import { createPyodideWorker } from '$lib/pyodide/createPyodideWorker';
