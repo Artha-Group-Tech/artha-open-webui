@@ -3,6 +3,7 @@ import { get } from 'svelte/store';
 import { user } from '$lib/stores';
 import {
 	applyAppearance,
+	arthaBrand,
 	arthaEmbedded,
 	installArthaBridge,
 	readAppearancePreference,
@@ -43,6 +44,7 @@ beforeEach(() => {
 		setItem: (key: string, value: string) => storage.set(key, value)
 	});
 	arthaEmbedded.set(false);
+	arthaBrand.set('classic');
 	user.set(undefined);
 });
 const init = (extra = {}) =>
@@ -110,6 +112,36 @@ describe('Artha workspace bridge', () => {
 		expect(storage.get('artha-chewie-appearance')).toBe('deep-purple');
 		applyAppearance('light', true);
 		expect(dataset.arthaAppearance).toBe('graphite');
+		stop();
+	});
+	it('follows the brand DFS sends and remembers it for standalone use', () => {
+		const stop = installArthaBridge();
+		expect(dataset.brand).toBeUndefined();
+		handler(init({ data: { ...init().data, brand: 'artha-group' } }));
+		expect(dataset.brand).toBe('artha-group');
+		expect(get(arthaBrand)).toBe('artha-group');
+		expect(storage.get('artha-chewie-brand')).toBe('artha-group');
+		handler(init({ data: { ...init().data, brand: 'classic' } }));
+		expect(dataset.brand).toBeUndefined();
+		expect(storage.get('artha-chewie-brand')).toBe('classic');
+		stop();
+	});
+	it('opens standalone in the last brand and keeps it when an older DFS sends none', () => {
+		storage.set('artha-chewie-brand', 'artha-group');
+		const stop = installArthaBridge();
+		expect(dataset.brand).toBe('artha-group');
+		handler(init());
+		expect(dataset.brand).toBe('artha-group');
+		stop();
+	});
+	it('ignores a brand from an untrusted sender and treats unknown values as classic', () => {
+		const stop = installArthaBridge();
+		handler(
+			init({ origin: 'https://attacker.example', data: { ...init().data, brand: 'artha-group' } })
+		);
+		expect(dataset.brand).toBeUndefined();
+		handler(init({ data: { ...init().data, brand: 'something-else' } }));
+		expect(dataset.brand).toBeUndefined();
 		stop();
 	});
 	it('migrates existing dark preferences without replacing them with a light default', () => {

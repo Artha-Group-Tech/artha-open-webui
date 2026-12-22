@@ -31,6 +31,7 @@
 	import SensitiveInput from '$lib/components/common/SensitiveInput.svelte';
 	import { redirect } from '@sveltejs/kit';
 	import C3POLogo from '$lib/artha/C3POLogo.svelte';
+	import { arthaBrand } from '$lib/artha/bridge';
 
 	const i18n = getContext('i18n');
 
@@ -260,6 +261,13 @@
 			class="fixed bg-transparent min-h-screen w-full flex justify-center z-50 text-black dark:text-white"
 			id="auth-container"
 		>
+			{#if $arthaBrand === 'artha-group'}
+				<img
+					src="{WEBUI_BASE_URL}/brand/artha-group/lockup-white.png"
+					alt="Artha Group"
+					class="artha-group-lockup absolute top-6 left-6 h-6 w-auto"
+				/>
+			{/if}
 			<div class="w-full px-6 min-h-screen flex flex-col text-center">
 				{#if mfaChallenge}
 					<div class="my-auto mx-auto w-full sm:max-w-md shrink-0">
